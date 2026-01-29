@@ -1,0 +1,113 @@
+-- Dance Button Script
+-- Animation ID: 121924019901219
+-- Features: Drag button, Respawn safe, PC & Mobile
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local humanoid
+local danceTrack
+
+-- ===== Load character & animation =====
+local function loadCharacter(char)
+	humanoid = char:WaitForChild("Humanoid")
+
+	local anim = Instance.new("Animation")
+	anim.AnimationId = "rbxassetid://121924019901219"
+
+	danceTrack = humanoid:LoadAnimation(anim)
+	danceTrack.Looped = true
+	danceTrack.Priority = Enum.AnimationPriority.Action
+end
+
+if player.Character then
+	loadCharacter(player.Character)
+end
+
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.5)
+	loadCharacter(char)
+end)
+
+-- ===== GUI =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "DanceGui"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local button = Instance.new("TextButton")
+button.Parent = gui
+button.Size = UDim2.new(0, 140, 0, 45)
+button.Position = UDim2.new(0.5, -70, 0.8, 0)
+button.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.Text = "💃 DANCE"
+button.Font = Enum.Font.GothamBold
+button.TextSize = 18
+button.BorderSizePixel = 0
+button.AnchorPoint = Vector2.new(0.5, 0.5)
+button.Active = true
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = button
+
+-- ===== Drag system =====
+local dragging = false
+local dragStart
+local startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	button.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+button.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = button.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+button.InputChanged:Connect(function(input)
+	if dragging and
+	(input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch) then
+		update(input)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and
+	(input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch) then
+		update(input)
+	end
+end)
+
+-- ===== Dance toggle =====
+button.MouseButton1Click:Connect(function()
+	if not danceTrack then return end
+
+	if danceTrack.IsPlaying then
+		danceTrack:Stop()
+		button.Text = "💃 DANCE"
+	else
+		danceTrack:Play()
+		button.Text = "🛑 STOP"
+	end
+end)
